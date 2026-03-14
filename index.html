@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hairpin Bend | Smart Traffic Monitor</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <h1>HAIRPIN BEND <span style="font-weight: 400; opacity: 0.6;">DASHBOARD</span></h1>
+        <div class="status-badge">
+            <div class="status-indicator" id="conn-indicator"></div>
+            <span id="conn-status">SYSTEM ONLINE</span>
+        </div>
+    </header>
+
+    <div class="alert-banner" id="heavy-alert">⚠️ HEAVY VEHICLE DETECTED ⚠️</div>
+    <div class="alert-overlay" id="alert-bg"></div>
+
+    <main>
+        <div class="stats-panel">
+            <div class="card stat-heavy">
+                <div class="stat-header">
+                    <span class="stat-label">Heavy Vehicles</span>
+                    <span class="stat-value" id="count-heavy">0</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="bar-heavy" style="width: 0%"></div>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">Buses, Trucks</p>
+            </div>
+
+            <div class="card stat-car">
+                <div class="stat-header">
+                    <span class="stat-label">Passenger Cars</span>
+                    <span class="stat-value" id="count-car">0</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="bar-car" style="width: 0%"></div>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">Sedans, SUVs</p>
+            </div>
+
+            <div class="card stat-bike">
+                <div class="stat-header">
+                    <span class="stat-label">Two-Wheelers</span>
+                    <span class="stat-value" id="count-bike">0</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="bar-bike" style="width: 0%"></div>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;">Motorcycles, Bicycles</p>
+            </div>
+
+            <div class="card" style="flex: 1;">
+                <h3 style="font-size: 0.875rem; color: var(--text-dim); text-transform: uppercase; margin-bottom: 1rem;">System Logs</h3>
+                <div id="logs" style="font-family: monospace; font-size: 0.75rem; color: var(--text-dim); line-height: 1.4;">
+                    <div>[SYS] Initializing sensors...</div>
+                    <div>[SYS] Camera stream connected.</div>
+                    <div>[SYS] Waiting for detection data...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="visualization-container">
+            <!-- SVG Radar/Road Visualization -->
+            <svg id="radar-svg" viewBox="0 0 800 600">
+                <defs>
+                    <linearGradient id="roadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" style="stop-color:#1e1e26;stop-opacity:1" />
+                        <stop offset="50%" style="stop-color:#2a2a35;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#1e1e26;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                
+                <!-- The Hairpin Path -->
+                <path id="road-path" class="road-path" 
+                      d="M 100 100 C 700 100, 700 500, 100 500" />
+                
+                <path id="road-center" class="road-centerline" 
+                      d="M 100 100 C 700 100, 700 500, 100 500" />
+
+                <!-- Markers for Start/End for visual reference -->
+                <circle cx="100" cy="100" r="10" fill="var(--accent-color)" opacity="0.3" />
+                <circle cx="100" cy="500" r="10" fill="var(--heavy-color)" opacity="0.3" />
+                
+                <text x="50" y="80" fill="var(--text-dim)" font-size="12">UPHILL ENTRANCE</text>
+                <text x="50" y="540" fill="var(--text-dim)" font-size="12">DOWNHILL EXIT</text>
+
+                <!-- Container for dynamically added vehicles -->
+                <g id="vehicle-layer"></g>
+            </svg>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,444 +1,268 @@
-<!-- <!DOCTYPE html>
-<html>
-
-<head>
-
-<title>Live Navigation Tracking</title>
-
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-
-<style>
-
-body{
-margin:0;
-padding:0;
-}
-
-#map{
-height:100vh;
-width:100%;
-}
-
-#coords{
-position:absolute;
-top:10px;
-left:10px;
-background:white;
-padding:10px;
-z-index:1000;
-font-family:Arial;
-border-radius:6px;
-box-shadow:0 0 5px rgba(0,0,0,0.3);
-}
-
-.rotated-icon{
-transform-origin:center;
-}
-
-</style>
-
-</head>
-
-<body>
-
-<div id="coords">
-Lat: -- <br>
-Lng: -- <br>
-Accuracy: --
-</div>
-
-<div id="map"></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-<script>
-
-// Map start location
-var map = L.map('map').setView([12.9249,80.1000],12);
-
-
-// Map tiles
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-maxZoom:19
-}).addTo(map);
-
-
-// Vehicle icon
-var vehicleIcon = L.icon({
-iconUrl:'mark.webp',
-iconSize:[50,50],
-iconAnchor:[25,25],
-className:'rotated-icon'
-});
-
-
-// GPS marker
-var marker = L.marker([12.9249,80.1000],{icon:vehicleIcon}).addTo(map);
-
-
-// Camera icon
-var cameraIcon = L.icon({
-iconUrl:'https://cdn-icons-png.flaticon.com/512/149/149852.png',
-iconSize:[40,40],
-iconAnchor:[20,40]
-});
-
-
-// ESP32 CAM LOCATION
-var camLat = 13.009751391536497;
-var camLng = 80.0038254261017;
-
-
-// Camera marker
-var camMarker = L.marker([camLat,camLng],{icon:cameraIcon}).addTo(map);
-
-
-// Camera popup with live feed
-camMarker.bindPopup(`
-<h3>ESP32 Camera Feed</h3>
-<img src="http://10.137.254.228" width="400">
-`);
-
-
-// CLICK EVENT → GET LAT LONG
-
-var clickMarker;
-
-map.on('click', function(e){
-
-var lat = e.latlng.lat;
-var lng = e.latlng.lng;
-
-console.log("Clicked Latitude:",lat);
-console.log("Clicked Longitude:",lng);
-
-document.getElementById("coords").innerHTML =
-"Clicked Lat: "+lat+
-"<br>Clicked Lng: "+lng;
-
-if(clickMarker){
-map.removeLayer(clickMarker);
-}
-
-clickMarker = L.marker([lat,lng]).addTo(map);
-
-});
-
-
-// GPS UPDATE FUNCTION
-
-function updateLocation(position){
-
-var lat = position.coords.latitude;
-var lng = position.coords.longitude;
-var accuracy = position.coords.accuracy;
-
-console.log("Latitude:",lat);
-console.log("Longitude:",lng);
-
-var location = [lat,lng];
-
-marker.setLatLng(location);
-
-map.setView(location,17);
-
-document.getElementById("coords").innerHTML =
-"Lat: "+lat+
-"<br>Lng: "+lng+
-"<br>Accuracy: "+accuracy+" m";
-
-}
-
-
-// START GPS TRACKING
-
-navigator.geolocation.watchPosition(
-
-updateLocation,
-
-function(error){
-console.log("GPS Error:",error);
-},
-
-{
-enableHighAccuracy:true,
-maximumAge:0,
-timeout:1000
-}
-
-);
-
-
-// COMPASS ROTATION
-
-window.addEventListener("deviceorientationabsolute", rotateMarker, true);
-window.addEventListener("deviceorientation", rotateMarker, true);
-
-function rotateMarker(event){
-
-var heading;
-
-if(event.webkitCompassHeading){
-heading = event.webkitCompassHeading;
-}
-else{
-heading = event.alpha;
-}
-
-if(heading !== null){
-
-var icon = document.querySelector(".rotated-icon");
-
-if(icon){
-icon.style.transform = "rotate(" + heading + "deg)";
-}
-
-}
-
-}
-
-</script>
-
-</body>
-
-</html> -->
-
 <!DOCTYPE html>
 <html>
-
 <head>
+    <title>Hairpin Bend | Live Map Tracking</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0d12;
+            --card-bg: rgba(25, 25, 35, 0.85);
+            --accent-color: #3b82f6;
+            --heavy-color: #ef4444;
+            --car-color: #f59e0b;
+            --bike-color: #10b981;
+            --text-color: #f1f5f9;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
 
-<title>Live Navigation Tracking</title>
+        body { margin:0; padding:0; font-family: 'Inter', sans-serif; background: var(--bg-color); }
+        #map { height:100vh; width:100%; z-index: 1; }
 
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+        /* Stats Overlay */
+        #ui-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-<style>
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px;
+            color: var(--text-color);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
 
-body{
-margin:0;
-padding:0;
-}
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
 
-#map{
-height:100vh;
-width:100%;
-}
+        .stat-label { font-size: 13px; font-weight: 600; opacity: 0.7; text-transform: uppercase; }
+        .stat-value { font-size: 20px; font-weight: 800; }
 
-#coords{
-position:absolute;
-top:10px;
-left:10px;
-background:white;
-padding:10px;
-z-index:1000;
-font-family:Arial;
-border-radius:6px;
-box-shadow:0 0 5px rgba(0,0,0,0.3);
-}
+        .stat-heavy { color: var(--heavy-color); }
+        .stat-car { color: var(--car-color); }
+        .stat-bike { color: var(--bike-color); }
 
-.rotated-icon{
-transform-origin:center;
-}
+        /* Alert Banner */
+        #alert-banner {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1001;
+            background: var(--heavy-color);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 800;
+            text-transform: uppercase;
+            box-shadow: 0 10px 25px rgba(239, 68, 68, 0.5);
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
 
-</style>
+        @keyframes slideDown {
+            from { transform: translate(-50%, -100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
 
+        .alert-pulse {
+            animation: pulse-ring 1.5s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Marker Styles */
+        .vehicle-marker {
+            transition: transform 0.1s linear;
+        }
+
+        .leaflet-container { background: #1a1a1a; }
+    </style>
 </head>
-
 <body>
 
-<div id="coords">
-Lat: -- <br>
-Lng: -- <br>
-Accuracy: --
+<div id="alert-banner">⚠️ HEAVY VEHICLE DETECTED ⚠️</div>
+
+<div id="ui-overlay">
+    <div class="glass-card">
+        <div style="font-size: 14px; font-weight: 800; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+            TRAFFIC STATUS
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Heavy</span>
+            <span class="stat-value stat-heavy" id="count-heavy">0</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Cars</span>
+            <span class="stat-value stat-car" id="count-car">0</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Bikes</span>
+            <span class="stat-value stat-bike" id="count-bike">0</span>
+        </div>
+    </div>
+    <div class="glass-card" style="font-size: 11px; opacity: 0.8;">
+        <div id="conn-status">📡 System: Connecting...</div>
+    </div>
 </div>
 
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
 <script>
-
-// MAP START
-var map = L.map('map').setView([12.9249,80.1000],12);
-
-// MAP TILES
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-maxZoom:19
-}).addTo(map);
-
-
-// VEHICLE ICON
-var vehicleIcon = L.icon({
-iconUrl:'mark.webp',
-iconSize:[5,5],
-iconAnchor:[2,2],
-className:'rotated-icon'
-});
-
-
-// GPS MARKER
-var marker = L.marker([12.9249,80.1000],{icon:vehicleIcon}).addTo(map);
-
-
-// CAMERA ICON
-var cameraIcon = L.icon({
-iconUrl:'https://cdn-icons-png.flaticon.com/512/149/149852.png',
-iconSize:[40,40],
-iconAnchor:[20,40]
-});
-
-
-
-
-var camLat = 12.908787876139153;
-var camLng = 80.15167415142061;
-
-// CAMERA MARKER
-var camMarker = L.marker([camLat,camLng],{icon:cameraIcon}).addTo(map);
-
-
-// CAMERA POPUP
-camMarker.bindPopup(`
-<h3>ESP32 Camera Feed</h3>
-<img src="http://10.15.190.228" width="400">
-`);
-
-
-// CLICK EVENT
-var clickMarker;
-
-map.on('click', function(e){
-
-var lat = e.latlng.lat;
-var lng = e.latlng.lng;
-
-document.getElementById("coords").innerHTML =
-"Clicked Lat: "+lat+
-"<br>Clicked Lng: "+lng;
-
-if(clickMarker){
-map.removeLayer(clickMarker);
-}
-
-clickMarker = L.marker([lat,lng]).addTo(map);
-
-});
-
-
-// GPS UPDATE
-function updateLocation(position){
-
-var lat = position.coords.latitude;
-var lng = position.coords.longitude;
-var accuracy = position.coords.accuracy;
-
-var location = [lat,lng];
-
-marker.setLatLng(location);
-
-map.setView(location,17);
-
-document.getElementById("coords").innerHTML =
-"Lat: "+lat+
-"<br>Lng: "+lng+
-"<br>Accuracy: "+accuracy+" m";
-
-}
-
-navigator.geolocation.watchPosition(
-
-updateLocation,
-
-function(error){
-console.log("GPS Error:",error);
-},
-
-{
-enableHighAccuracy:true,
-maximumAge:0,
-timeout:1000
-}
-
-);
-
-
-// TRAFFIC LAYER
-var trafficLayer = L.layerGroup().addTo(map);
-
-
-// GET TRAFFIC DATA
-function getTrafficData(){
-
-fetch("http://127.0.0.1:5000/traffic")
-
-.then(res => res.json())
-
-.then(data => {
-
-trafficLayer.clearLayers();
-
-if(!data.lat) return;
-
-var lat = data.lat;
-var lng = data.lng;
-
-
-// HEAVY VEHICLES
-for(let i=0;i<data.heavy;i++){
-
-L.circleMarker([lat,lng],{
-
-radius:8,
-color:"red",
-fillColor:"red",
-fillOpacity:1
-
-}).addTo(trafficLayer);
-
-}
-
-
-// CARS
-for(let i=0;i<data.car;i++){
-
-L.circleMarker([lat,lng],{
-
-radius:8,
-color:"yellow",
-fillColor:"yellow",
-fillOpacity:1
-
-}).addTo(trafficLayer);
-
-}
-
-
-// BIKES
-for(let i=0;i<data.bike;i++){
-
-L.circleMarker([lat,lng],{
-
-radius:8,
-color:"green",
-fillColor:"green",
-fillOpacity:1
-
-}).addTo(trafficLayer);
-
-}
-
-});
-
-}
-
-
-// UPDATE EVERY SECOND
-setInterval(getTrafficData,1000);
+    // 1. Initialize Map (Dark mode map tiles)
+    var map = L.map('map', { zoomControl: false }).setView([12.9088, 80.1517], 18);
+    
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap & &copy; CARTO',
+        maxZoom: 20
+    }).addTo(map);
+
+    // 2. Define Camera Location and Road Path
+    var camLat = 12.908787876139153;
+    var camLng = 80.15167415142061;
+
+    var cameraIcon = L.divIcon({
+        html: '<div style="background: white; border: 2px solid #3b82f6; border-radius: 50%; width: 12px; height: 12px; box-shadow: 0 0 10px #3b82f6;"></div>',
+        className: '',
+        iconSize: [12, 12],
+        iconAnchor: [6, 6]
+    });
+    L.marker([camLat, camLng], { icon: cameraIcon }).addTo(map).bindPopup("ESP32-CAM Location");
+
+    // Define the hairpin road geometry
+    var pathCoords = [
+        [12.9092, 80.1510],
+        [12.9090, 80.1514],
+        [12.9088, 80.1517],
+        [12.9086, 80.1520],
+        [12.9083, 80.1522],
+        [12.9080, 80.1521],
+        [12.9077, 80.1518]
+    ];
+    var roadPolyline = L.polyline(pathCoords, { color: '#333', weight: 12, opacity: 0.5 }).addTo(map);
+
+    // 3. Vehicle Animation Logic
+    var activeVehicles = [];
+    var state = { heavy: 0, car: 0, bike: 0 };
+
+    class Vehicle {
+        constructor(type) {
+            this.type = type;
+            this.progress = 0;
+            this.speed = 0.003 + Math.random() * 0.002;
+            this.marker = this.createMarker();
+        }
+
+        createMarker() {
+            let color = "#3b82f6";
+            let icon = "🚗";
+            if(this.type === 'heavy') { color = "#ef4444"; icon = "🚛"; }
+            if(this.type === 'bike') { color = "#10b981"; icon = "🏍️"; }
+
+            const divIcon = L.divIcon({
+                html: `<div style="font-size: 24px; filter: drop-shadow(0 0 5px ${color});">${icon}</div>`,
+                className: 'vehicle-marker',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+
+            return L.marker(pathCoords[0], { icon: divIcon }).addTo(map);
+        }
+
+        update() {
+            this.progress += this.speed;
+            if (this.progress >= 1) {
+                map.removeLayer(this.marker);
+                return false;
+            }
+
+            const pos = this.getPointOnPath(this.progress);
+            this.marker.setLatLng(pos);
+            return true;
+        }
+
+        getPointOnPath(t) {
+            const index = Math.floor(t * (pathCoords.length - 1));
+            const p1 = pathCoords[index];
+            const p2 = pathCoords[index + 1] || p1;
+            const segmentT = (t * (pathCoords.length - 1)) - index;
+            
+            return [
+                p1[0] + (p2[0] - p1[0]) * segmentT,
+                p1[1] + (p2[1] - p1[1]) * segmentT
+            ];
+        }
+    }
+
+    // 4. Data Polling
+    function fetchData() {
+        fetch("http://127.0.0.1:5000/traffic")
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('conn-status').textContent = "📡 System: Online";
+                updateUI(data);
+                syncVehicles(data);
+            })
+            .catch(() => {
+                document.getElementById('conn-status').textContent = "📡 System: Error Connecting";
+            });
+    }
+
+    function updateUI(data) {
+        document.getElementById('count-heavy').textContent = data.heavy || 0;
+        document.getElementById('count-car').textContent = data.car || 0;
+        document.getElementById('count-bike').textContent = data.bike || 0;
+
+        const banner = document.getElementById('alert-banner');
+        if (data.heavy > 0) {
+            banner.style.display = 'block';
+            banner.classList.add('alert-pulse');
+        } else {
+            banner.style.display = 'none';
+        }
+    }
+
+    function syncVehicles(data) {
+        if (data.heavy > state.heavy) {
+            for(let i=0; i < data.heavy - state.heavy; i++) activeVehicles.push(new Vehicle('heavy'));
+        }
+        if (data.car > state.car) {
+            for(let i=0; i < data.car - state.car; i++) activeVehicles.push(new Vehicle('car'));
+        }
+        if (data.bike > state.bike) {
+            for(let i=0; i < data.bike - state.bike; i++) activeVehicles.push(new Vehicle('bike'));
+        }
+        state = { heavy: data.heavy, car: data.car, bike: data.bike };
+    }
+
+    function animate() {
+        activeVehicles = activeVehicles.filter(v => v.update());
+        requestAnimationFrame(animate);
+    }
+
+    setInterval(fetchData, 2000);
+    animate();
 
 </script>
-
 </body>
-
 </html>
